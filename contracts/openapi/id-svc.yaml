@@ -1,0 +1,261 @@
+openapi: 3.0.3
+
+info:
+  title: SOMLITS ID Service
+  description: Internal API for issuing and validating SOMLITS identification numbers
+  version: 1.0.0
+
+servers:
+  - url: http://localhost:8080
+    description: Local development server
+
+paths:
+  /v1/ids:
+    post:
+      summary: Issue a new identification number
+      operationId: issueId
+      parameters:
+        - name: Idempotency-Key
+          in: header
+          required: true
+          description: Unique request key used to prevent duplicate ID issuance
+          schema:
+            type: string
+          example: "registration:approval-8812"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required:
+                - kind
+              oneOf:
+                - properties:
+                    kind:
+                      enum: [ OWNER, KEEPER, LICENCE, HERD, PERMIT ]
+                  required: [ region ]
+
+                - properties:
+                    kind:
+                      enum: [ PIN ]
+                  required: [ region, district ]
+
+                - properties:
+                    kind:
+                      enum: [ IMPORT_AUTHORITY, EXPORT_CERT ]
+                  required: [ country ]
+
+                - properties:
+                    kind:
+                      enum: [ BUSINESS, TABLET, HELPDESK, SOC, TRANSFER, CONSIGNMENT ]
+              properties:
+                kind:
+                  type: string
+                  enum:
+                    - OWNER
+                    - KEEPER
+                    - PIN
+                    - BUSINESS
+                    - LICENCE
+                    - TABLET
+                    - IMPORT_AUTHORITY
+                    - HELPDESK
+                    - SOC
+                    - HERD
+                    - PERMIT
+                    - TRANSFER
+                    - CONSIGNMENT
+                    - EXPORT_CERT
+                  example: OWNER
+                region:
+                  type: string
+                  pattern: '^[0-9]{2}$'
+                  example: "07"
+                district:
+                  type: string
+                  pattern: '^[0-9]{2}$'
+                  example: "03"
+                country:
+                  type: string
+                  pattern: '^[A-Z]{2}$'
+                  example: "IN"
+      responses:
+        '201':
+          description: ID issued successfully
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/IssueIdResponse'
+        '200':
+          description: Previously issued ID returned
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/IssueIdResponse'
+
+        '400':
+          description: Invalid request
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/BadRequestResponse'
+              example:
+                type: "about:blank"
+                title: Bad Request
+                status: 400
+                detail: Region must contain exactly two digits
+                code: BAD_SCOPE
+
+        '422':
+          description: Request cannot be processed
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/UnprocessableResponse'
+              example:
+                type: "about:blank"
+                title: Unprocessable Content
+                status: 422
+                detail: Request key already used with different data
+                code: KEY_REUSED
+  /v1/ids/validate:
+    get:
+      summary: Validate an identification number
+      operationId: validateId
+      description: Check the ID format and applicable check digit
+      parameters:
+        - name: kind
+          in: query
+          required: true
+          description: Type of identification number
+          schema:
+            type: string
+            enum:
+              - OWNER
+              - KEEPER
+              - PIN
+              - BUSINESS
+              - LICENCE
+              - TABLET
+              - IMPORT_AUTHORITY
+              - HELPDESK
+              - SOC
+              - HERD
+              - PERMIT
+              - TRANSFER
+              - CONSIGNMENT
+              - EXPORT_CERT
+              - ANIMAL
+              - TMP
+          example: OWNER
+
+        - name: value
+          in: query
+          required: true
+          description: Identification number to validate
+          schema:
+            type: string
+          example: "SO-07-0045128-9"
+
+      responses:
+        '200':
+          description: Validation completed successfully
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ValidateIdResponse'
+
+        '400':
+          description: Invalid request parameters
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/BadRequestResponse'
+
+
+components:
+  schemas:
+    IssueIdResponse:
+      type: object
+      required:
+        - kind
+        - value
+      properties:
+        kind:
+          type: string
+          example: OWNER
+        value:
+          type: string
+          example: "SO-07-0000001-1"
+    ErrorResponse:
+      type: object
+      required:
+        - title
+        - status
+        - detail
+        - code
+      properties:
+        type:
+          type: string
+          example: "about:blank"
+        title:
+          type: string
+          example: Bad Request
+        status:
+          type: integer
+          example: 400
+        detail:
+          type: string
+          example: Region must contain exactly two digits
+        instance:
+          type: string
+          example: /v1/ids
+        code:
+          type: string
+          enum:
+            - MISSING_KEY
+            - UNKNOWN_KIND
+            - NOT_ISSUABLE
+            - BAD_SCOPE
+            - KEY_REUSED
+            - SEQUENCE_FULL
+
+    ValidateIdResponse:
+      type: object
+      required:
+        - valid
+      properties:
+        valid:
+          type: boolean
+          description: Whether the identification number is valid
+          example: true
+    BadRequestResponse:
+      allOf:
+        - $ref: '#/components/schemas/ErrorResponse'
+        - type: object
+          properties:
+            status:
+              type: integer
+              enum: [ 400 ]
+            code:
+              type: string
+              enum:
+                - MISSING_KEY
+                - UNKNOWN_KIND
+                - NOT_ISSUABLE
+                - BAD_SCOPE
+
+    UnprocessableResponse:
+      allOf:
+        - $ref: '#/components/schemas/ErrorResponse'
+        - type: object
+          properties:
+            status:
+              type: integer
+              enum: [ 422 ]
+            code:
+              type: string
+              enum:
+                - KEY_REUSED
+                - SEQUENCE_FULL
