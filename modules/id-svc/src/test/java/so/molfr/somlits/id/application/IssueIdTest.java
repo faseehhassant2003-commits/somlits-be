@@ -25,7 +25,6 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import so.molfr.somlits.id.domain.IssuedId;
-import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 
@@ -44,67 +43,7 @@ class IssueIdTest {
         store = mock(IdStore.class);
         issueId = new IssueId(store);
     }
-    @Test
-    void shouldIssueOwnerId() {
-
-        IssueIdRequest request = new IssueIdRequest(
-                IdKind.OWNER,
-                "07",
-                null,
-                null,
-                "REQ-001",
-                "officer-01"
-        );
-
-        when(store.findByRequestKey("REQ-001"))
-                .thenReturn(Optional.empty());
-
-        when(store.nextSequence(IdKind.OWNER, "07"))
-                .thenReturn(1L);
-        when(store.saveIssued(any()))
-                .thenReturn(true);
-
-        IssueIdResponse response = issueId.issue(request);
-        assertEquals(IdKind.OWNER, response.kind());
-        assertEquals("SO-07-0000001-1", response.value());
-        assertTrue(response.created());
-
-        System.out.println("Generated ID: " + response.value());
-    }
-    @Test
-    void shouldReturnExistingId() {
-
-        IssueIdRequest request = new IssueIdRequest(
-                IdKind.OWNER,
-                "07",
-                null,
-                null,
-                "REQ-001",
-                "officer-01"
-        );
-
-        IssuedId existing = new IssuedId(
-                "SO-07-0000001-1",
-                IdKind.OWNER,
-                "07",
-                1L,
-                "REQ-001",
-                "officer-01"
-        );
-
-        when(store.findByRequestKey("REQ-001"))
-                .thenReturn(Optional.of(existing));
-        IssueIdResponse response = issueId.issue(request);
-
-        assertEquals(IdKind.OWNER, response.kind());
-        assertEquals("SO-07-0000001-1", response.value());
-        assertFalse(response.created());
-
-        verify(store, never()).nextSequence(any(), any());
-        verify(store, never()).saveIssued(any());
-
-        System.out.println("Existing ID: " + response.value());
-    }
+    @Req("TC-UR-005")
     @Test
     void shouldRejectSameKeyWithDifferentRegion() {
 
@@ -138,9 +77,8 @@ class IssueIdTest {
 
         verify(store, never()).nextSequence(any(), any());
         verify(store, never()).saveIssued(any());
-
-        System.out.println("Error: " + error.getCode());
     }
+    @Req("FR-UR-18")
     @Test
     void shouldRejectSameKeyWithDifferentCountry() {
 
@@ -174,9 +112,8 @@ class IssueIdTest {
 
         verify(store, never()).nextSequence(any(), any());
         verify(store, never()).saveIssued(any());
-
-        System.out.println("Country error: " + error.getCode());
     }
+    @Req("FR-UR-18")
     @Test
     void shouldRejectSameKeyWithDifferentKind() {
 
@@ -210,10 +147,9 @@ class IssueIdTest {
 
         verify(store, never()).nextSequence(any(), any());
         verify(store, never()).saveIssued(any());
-
-        System.out.println("Kind error: " + error.getCode());
     }
 
+    @Req("PRD-01-9.2")
     @ParameterizedTest
     @NullAndEmptySource
     @ValueSource(strings = {"   "})
@@ -236,9 +172,8 @@ class IssueIdTest {
         assertEquals("MISSING_KEY", error.getCode());
 
         verifyNoInteractions(store);
-
-        System.out.println("Missing key error: " + error.getCode());
     }
+    @Req("PRD-01-9.2")
     @Test
     void shouldRejectMissingKind() {
 
@@ -259,8 +194,6 @@ class IssueIdTest {
         assertEquals("UNKNOWN_KIND", error.getCode());
 
         verifyNoInteractions(store);
-
-        System.out.println("Missing kind error: " + error.getCode());
     }
 
     @Req("TC-UR-014")

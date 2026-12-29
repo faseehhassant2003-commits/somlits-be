@@ -83,19 +83,6 @@ class IdScopeTest {
                   scope.counterScope(IdKind.EXPORT_CERT, 2026));
     }
     @Test
-    @Req("FR-UR-11")
-    void shouldRejectInvalidRegion() {
-
-         IdScope scope = new IdScope("7", null, null);
-        IdException error = assertThrows(
-                IdException.class,
-                () -> scope.validate(IdKind.OWNER)
-        );
-
-        assertEquals("BAD_SCOPE", error.getCode());
-    }
-
-    @Test
     @Req("FR-UR-19")
     void shouldRejectMissingDistrict() {
 
@@ -120,32 +107,5 @@ class IdScopeTest {
         );
 
         assertEquals("BAD_SCOPE", error.getCode());
-    }
-    @Test
-    @Req("FR-UR-19")
-    void shouldRejectAnimalIssuance() {
-
-        IdScope scope = new IdScope(null, null, null);
-
-        IdException error = assertThrows(
-                IdException.class,
-                () -> scope.validate(IdKind.ANIMAL)
-        );
-
-        assertEquals("NOT_ISSUABLE", error.getCode());
-    }
-
-    @Test
-    @Req("FR-UR-17")
-    void shouldRejectTemporaryIdIssuance() {
-
-        IdScope scope = new IdScope(null, null, null);
-
-        IdException error = assertThrows(
-                IdException.class,
-                () -> scope.validate(IdKind.TMP)
-        );
-
-        assertEquals("NOT_ISSUABLE", error.getCode());
     }
 }

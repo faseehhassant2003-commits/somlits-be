@@ -14,6 +14,7 @@ import org.testcontainers.junit.jupiter.Testcontainers;
 import so.molfr.somlits.common.annotation.Req;
 import so.molfr.somlits.id.domain.IdException;
 import so.molfr.somlits.id.domain.IdKind;
+import so.molfr.somlits.id.domain.IssuedId;
 import so.molfr.somlits.id.infra.JdbcIdStore;
 
 import java.util.List;
@@ -71,6 +72,55 @@ class IssueIdIntegrationTest {
     void resetTestDatabase() {
         jdbc.sql("TRUNCATE identity.id_issued, identity.id_sequence").update();
     }
+
+    @Req("TC-UR-002")
+    @Test
+    void shouldIncrementOwnerSequenceOnlyForNewKeys() {
+        var first = service.issue(owner("first"));
+        assertEquals("SO-07-0000001-1", first.value()); // TC-UR-001
+        assertTrue(first.created());
+
+        var replay = service.issue(owner("first")); // TC-UR-004
+        assertFalse(replay.created());
+        assertEquals(first.value(), replay.value());
+        assertEquals(1L, issuedCount());
+
+        var second = service.issue(owner("second"));
+        assertEquals("SO-07-0000002-9", second.value());
+        assertTrue(second.created());
+        assertEquals(2L, issuedCount());
+    }
+
+    @Req("TC-UR-003")
+    @Test
+    void shouldIssuePinForRegionAndDistrict() {
+        var request = new IssueIdRequest(IdKind.PIN, "07", "03", null, "pin-1", "officer-01");
+        assertEquals("0703000018", service.issue(request).value());
+        assertEquals("0703", jdbc.sql("SELECT scope FROM identity.id_issued").query(String.class).single());
+    }
+
+    @Req("FR-UR-11")
+    @Test
+    void shouldKeepOwnerCountersSeparateByRegion() {
+        service.issue(owner("first"));
+        var other = new IssueIdRequest(IdKind.OWNER, "08", null, null, "second", "officer-01");
+        service.issue(other);
+        assertEquals(List.of(1L, 1L), jdbc.sql("SELECT seq FROM identity.id_issued").query(Long.class).list());
+    }
+
+    @Req("FR-UR-18")
+    @Test
+    void shouldPreserveFirstRecordOnDuplicateInsert() {
+        var store = context.getBean(JdbcIdStore.class);
+        var first = new IssuedId("SO-07-0000001-1", IdKind.OWNER, "07", 1L, "same", "officer-01");
+        var second = new IssuedId("SO-07-0000002-9", IdKind.OWNER, "07", 2L, "same", "officer-01");
+
+        assertTrue(store.findByRequestKey("same").isEmpty());
+        assertTrue(store.saveIssued(first));
+        assertFalse(store.saveIssued(second));
+        assertEquals(first, store.findByRequestKey("same").orElseThrow());
+    }
+
 
     @Req("TC-UR-016")
     @Test
