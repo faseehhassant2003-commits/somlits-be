@@ -1,3 +1,11 @@
+spring:
+  datasource:
+    url: jdbc:postgresql://localhost:5432/somlits_dev
+    username: ${DB_USERNAME}
+    password: ${DB_PASSWORD}
+  flyway:
+    enabled: true
+    locations: classpath:db/migration/identity
 springdoc:
   swagger-ui:
     url: /openapi/id-svc.yaml
