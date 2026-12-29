@@ -8,6 +8,11 @@ public class IdFormatter {
                                 long sequence, int year) {
 
         scope.validate(kind);
+        if (sequence <= 0) {
+            throw new IllegalArgumentException(
+                    "Sequence must be greater than zero"
+            );
+        }
         if (String.valueOf(sequence).length() > kind.width()) {
             throw new IdException(
                     "SEQUENCE_FULL",

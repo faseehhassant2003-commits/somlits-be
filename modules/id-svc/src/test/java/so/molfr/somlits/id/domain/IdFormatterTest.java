@@ -404,4 +404,21 @@ class IdFormatterTest {
                 IdKind.TMP, "TMP-DEV01-001"));
     }
 
+    @Test
+    @Req("PRD-01-8")
+    void shouldRejectZeroSequence() {
+        IdScope scope = new IdScope(null, null, null);
+
+        assertThrows(IllegalArgumentException.class,
+                () -> IdFormatter.format(IdKind.TABLET, scope, 0, 2026));
+    }
+
+    @Test
+    @Req("PRD-01-8")
+    void shouldRejectNegativeSequence() {
+        IdScope scope = new IdScope(null, null, null);
+
+        assertThrows(IllegalArgumentException.class,
+                () -> IdFormatter.format(IdKind.TABLET, scope, -1, 2026));
+    }
 }
