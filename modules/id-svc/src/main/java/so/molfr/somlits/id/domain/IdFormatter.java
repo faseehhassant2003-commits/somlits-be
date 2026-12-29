@@ -15,10 +15,29 @@ public class IdFormatter {
 
         return switch (kind) {
 
-            case OWNER -> {
+            case OWNER, KEEPER -> {
+                String prefix = kind == IdKind.OWNER ? "SO" : "KP";
                 int check = CheckDigit.calculate(region + seq);
-                yield "SO-" + region + "-" + seq + "-" + check;
+                yield prefix + "-" + region + "-" + seq + "-" + check;
             }
+
+            case PIN -> {
+                String digits = region + scope.district() + seq;
+                int check = CheckDigit.calculate(digits);
+                yield digits + check;
+            }
+
+            case BUSINESS -> "SOB-" + seq;
+
+            case LICENCE -> "TRD-" + region + "-" + seq;
+
+            case TABLET -> "TAB-" + seq;
+
+            case IMPORT_AUTHORITY -> "IA-" + seq + "-" + scope.country();
+
+            case HELPDESK -> "HDA-" + seq;
+
+            case SOC -> "SOCA-" + seq;
 
             default -> throw new UnsupportedOperationException(
                     "ID format not implemented yet"
