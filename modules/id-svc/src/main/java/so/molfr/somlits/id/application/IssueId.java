@@ -111,8 +111,16 @@ public class IssueId implements IdClient {
             String counterScope,
             IdScope scope) {
 
+        // The server selects the counter year. A retry can arrive in a later year.
+        boolean sameScope = switch (kind) {
+            case PERMIT -> previous.scope().startsWith(scope.region() + "-");
+            case EXPORT_CERT -> previous.scope().startsWith(scope.country() + "-");
+            case TRANSFER, CONSIGNMENT -> true;
+            default -> previous.scope().equals(counterScope);
+        };
+
         if (previous.kind() != kind ||
-                !previous.scope().equals(counterScope) ||
+                !sameScope ||
                 (kind == IdKind.IMPORT_AUTHORITY &&
                         !previous.value().endsWith("-" + scope.country()))) {
 

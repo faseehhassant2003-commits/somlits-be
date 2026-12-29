@@ -1,8 +1,11 @@
 package so.molfr.somlits.id.application;
 
+import static org.junit.jupiter.api.Assertions.assertFalse;
+
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.CsvSource;
 import org.junit.jupiter.params.provider.EnumSource;
 import org.junit.jupiter.params.provider.NullSource;
 import so.molfr.somlits.common.annotation.Req;
@@ -236,5 +239,50 @@ class IssueIdTest {
         assertEquals("MP-07-2027-000001", response.value());
         assertTrue(response.created());
         verify(store).nextSequence(IdKind.PERMIT, "07-2027");
+    }
+
+    @Req("FR-UR-18")
+    @ParameterizedTest
+    @CsvSource({
+            "PERMIT,      07,   , 07-2026, MP-07-2026-000001",
+            "EXPORT_CERT,   , KE, KE-2026, SO-KE-2026-000001",
+            "TRANSFER,      ,   , 2026,    TR-26-000001",
+            "CONSIGNMENT,   ,   , 2026,    CNS-2026-000001"
+    })
+    void shouldReturnSameIdAfterYearChange(IdKind kind, String region, String country,
+                                           String oldScope, String originalId) {
+        Clock clock = Clock.fixed(Instant.parse("2027-01-01T01:00:00Z"), ZoneOffset.UTC);
+        IssueId service = new IssueId(store, clock);
+        var request = new IssueIdRequest(kind, region, null, country, "REQ-001", "officer-01");
+        var existing = new IssuedId(originalId, kind, oldScope, 1L, "REQ-001", "officer-01");
+        when(store.findByRequestKey("REQ-001")).thenReturn(Optional.of(existing));
+
+        IssueIdResponse response = service.issue(request);
+
+        assertEquals(originalId, response.value());
+        assertFalse(response.created());
+        verify(store, never()).nextSequence(any(), any());
+        verify(store, never()).saveIssued(any());
+    }
+
+    @Req("TC-UR-005")
+    @ParameterizedTest
+    @CsvSource({
+            "PERMIT,      08,   , 07-2026, MP-07-2026-000001",
+            "EXPORT_CERT,   , IN, KE-2026, SO-KE-2026-000001"
+    })
+    void shouldRejectChangedScopeAfterYearChange(IdKind kind, String region, String country,
+                                                String oldScope, String originalId) {
+        Clock clock = Clock.fixed(Instant.parse("2027-01-01T01:00:00Z"), ZoneOffset.UTC);
+        IssueId service = new IssueId(store, clock);
+        var request = new IssueIdRequest(kind, region, null, country, "REQ-001", "officer-01");
+        var existing = new IssuedId(originalId, kind, oldScope, 1L, "REQ-001", "officer-01");
+        when(store.findByRequestKey("REQ-001")).thenReturn(Optional.of(existing));
+
+        IdException error = assertThrows(IdException.class, () -> service.issue(request));
+
+        assertEquals("KEY_REUSED", error.getCode());
+        verify(store, never()).nextSequence(any(), any());
+        verify(store, never()).saveIssued(any());
     }
 }
