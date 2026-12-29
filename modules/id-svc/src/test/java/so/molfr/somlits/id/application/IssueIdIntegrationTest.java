@@ -13,7 +13,9 @@ import org.testcontainers.junit.jupiter.Container;
 import org.testcontainers.junit.jupiter.Testcontainers;
 import so.molfr.somlits.common.annotation.Req;
 import so.molfr.somlits.id.domain.IdException;
+import so.molfr.somlits.id.api.IdClient;
 import so.molfr.somlits.id.domain.IdKind;
+import so.molfr.somlits.id.domain.IdScope;
 import so.molfr.somlits.id.domain.IssuedId;
 import so.molfr.somlits.id.infra.JdbcIdStore;
 
@@ -34,7 +36,8 @@ class IssueIdIntegrationTest {
 
     private static AnnotationConfigApplicationContext context;
     private static JdbcClient jdbc;
-    private static IdClient service;
+    private static IssueId service;
+    private static IdClient client;
     private static TransactionTemplate caller;
 
     @BeforeAll
@@ -55,8 +58,10 @@ class IssueIdIntegrationTest {
         context.registerBean(JdbcClient.class, () -> jdbc);
         context.registerBean(DataSourceTransactionManager.class, () -> manager);
         context.register(Transactions.class, JdbcIdStore.class, IssueId.class);
+        context.scan(IdClient.class.getPackageName());
         context.refresh();
-        service = context.getBean(IdClient.class);
+        service = context.getBean(IssueId.class);
+        client = context.getBean(IdClient.class);
         Flyway.configure().dataSource(pool).locations("classpath:db/migration/identity")
                 .load().migrate();
     }
@@ -94,8 +99,13 @@ class IssueIdIntegrationTest {
     @Req("TC-UR-003")
     @Test
     void shouldIssuePinForRegionAndDistrict() {
-        var request = new IssueIdRequest(IdKind.PIN, "07", "03", null, "pin-1", "officer-01");
-        assertEquals("0703000018", service.issue(request).value());
+        var scope = new IdScope("07", "03", null);
+        String pin = client.issue(IdKind.PIN, scope, "pin-1", "officer-01");
+
+        assertEquals("0703000018", pin);
+        assertTrue(client.isValid(IdKind.PIN, pin));
+        assertFalse(client.isValid(IdKind.PIN, "0703004126"));
+        assertEquals(pin, client.issue(IdKind.PIN, scope, "pin-1", "officer-01"));
         assertEquals("0703", jdbc.sql("SELECT scope FROM identity.id_issued").query(String.class).single());
     }
 
@@ -144,7 +154,8 @@ class IssueIdIntegrationTest {
     @Test
     void shouldRollBackWithCaller() {
         caller.executeWithoutResult(status -> {
-            assertTrue(service.issue(owner("rollback")).created());
+            var scope = new IdScope("07", null, null);
+            assertEquals("SO-07-0000001-1", client.issue(IdKind.OWNER, scope, "rollback", "officer-01"));
             assertEquals(1L, issuedCount());
             status.setRollbackOnly();
         });

@@ -14,7 +14,7 @@ import org.springframework.transaction.annotation.Transactional;
 import java.time.ZoneId;
 
 @Service
-public class IssueId implements IdClient {
+public class IssueId {
 
     private final IdStore store;
 
@@ -30,7 +30,6 @@ public class IssueId implements IdClient {
         this.store = store;
     }
 
-    @Override
     @Transactional
     public IssueIdResponse issue(IssueIdRequest request) {
         if (request.requestKey() == null ||
@@ -135,10 +134,5 @@ public class IssueId implements IdClient {
                 previous.value(),
                 false
         );
-    }
-
-    @Override
-    public boolean validate(IdKind kind, String value) {
-        return IdFormatter.isValid(kind, value);
     }
 }
