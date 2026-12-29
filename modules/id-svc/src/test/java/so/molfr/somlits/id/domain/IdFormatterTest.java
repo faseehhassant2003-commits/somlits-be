@@ -218,4 +218,190 @@ class IdFormatterTest {
                 IdKind.OWNER, "SO-07-045128-9"
         ));
     }
+    @Test
+    @Req("FR-UR-13")
+    void shouldAcceptValidKeeperId() {
+        assertTrue(IdFormatter.isValid(
+                IdKind.KEEPER, "KP-07-0003105-7"
+        ));
+    }
+    @Test
+    @Req("FR-UR-12")
+    void shouldRejectInvalidKeeperId() {
+        assertFalse(IdFormatter.isValid(
+                IdKind.KEEPER, "KP-07-0003105-9"
+        ));
+    }
+    @Test
+    @Req("FR-UR-19")
+    void shouldAcceptValidPin() {
+        assertTrue(IdFormatter.isValid(
+                IdKind.PIN, "0703004127"
+        ));
+    }
+    @Test
+    @Req("FR-UR-19")
+    void shouldRejectInvalidPin() {
+        assertFalse(IdFormatter.isValid(
+                IdKind.PIN, "0703004126"
+        ));
+    }
+    @Test
+    @Req("FR-UR-14")
+    void shouldAcceptValidBusinessId() {
+        assertTrue(IdFormatter.isValid(
+                IdKind.BUSINESS, "SOB-000000001"
+        ));
+    }   @Test
+    @Req("FR-UR-14")
+    void shouldRejectInvalidBusinessId() {
+        assertFalse(IdFormatter.isValid(
+                IdKind.BUSINESS, "SOB-00001"
+        ));
+    }
+    @Test
+    @Req("FR-UR-14")
+    void shouldAcceptValidLicenceId() {
+        assertTrue(IdFormatter.isValid(
+                IdKind.LICENCE, "TRD-07-00001"
+        ));
+    }
+    @Test
+    @Req("FR-UR-14")
+    void shouldRejectInvalidLicenceId() {
+        assertFalse(IdFormatter.isValid(
+                IdKind.LICENCE, "TRD-7-00001"
+        ));
+    }
+    @Test
+    @Req("FR-UR-15")
+    void shouldAcceptValidTabletId() {
+        assertTrue(IdFormatter.isValid(IdKind.TABLET, "TAB-0001"));
+    }
+
+    @Test
+    @Req("FR-UR-15")
+    void shouldRejectInvalidTabletId() {
+        assertFalse(IdFormatter.isValid(IdKind.TABLET, "TAB-001"));
+    }
+
+    @Test
+    @Req("FR-UR-16")
+    void shouldAcceptValidImportAuthorityId() {
+        assertTrue(IdFormatter.isValid(
+                IdKind.IMPORT_AUTHORITY, "IA-0001-KE"));
+    }
+
+    @Test
+    @Req("FR-UR-16")
+    void shouldRejectInvalidImportAuthorityId() {
+        assertFalse(IdFormatter.isValid(
+                IdKind.IMPORT_AUTHORITY, "IA-0001-ke"));
+    }
+
+    @Test
+    @Req("FR-UR-16")
+    void shouldAcceptValidHelpdeskId() {
+        assertTrue(IdFormatter.isValid(IdKind.HELPDESK, "HDA-0001"));
+    }
+
+    @Test
+    @Req("FR-UR-16")
+    void shouldRejectInvalidHelpdeskId() {
+        assertFalse(IdFormatter.isValid(IdKind.HELPDESK, "HDA-01"));
+    }
+    @Test
+    @Req("FR-UR-16")
+    void shouldAcceptValidSocId() {
+        assertTrue(IdFormatter.isValid(IdKind.SOC, "SOCA-0001"));
+    }
+    @Test
+    @Req("FR-UR-16")
+    void shouldRejectInvalidSocId() {
+        assertFalse(IdFormatter.isValid(IdKind.SOC, "SOC-0001"));
+    }
+    @Test
+    @Req("PRD-01-5.1")
+    void shouldAcceptValidHerdId() {
+        assertTrue(IdFormatter.isValid(IdKind.HERD, "HRD-07-000001"));
+    }
+
+    @Test
+    @Req("PRD-01-5.1")
+    void shouldRejectInvalidHerdId() {
+        assertFalse(IdFormatter.isValid(IdKind.HERD, "HRD-7-000001"));
+    }
+
+    @Test
+    @Req("PRD-01-5.1")
+    void shouldAcceptValidPermitId() {
+        assertTrue(IdFormatter.isValid(IdKind.PERMIT, "MP-07-2026-000001"));
+    }
+
+    @Test
+    @Req("PRD-01-5.1")
+    void shouldRejectInvalidPermitId() {
+        assertFalse(IdFormatter.isValid(IdKind.PERMIT, "MP-07-26-000001"));
+    }
+
+    @Test
+    @Req("PRD-01-5.1")
+    void shouldAcceptValidTransferId() {
+        assertTrue(IdFormatter.isValid(IdKind.TRANSFER, "TR-26-000001"));
+    }
+
+    @Test
+    @Req("PRD-01-5.1")
+    void shouldRejectInvalidTransferId() {
+        assertFalse(IdFormatter.isValid(IdKind.TRANSFER, "TR-2026-000001"));
+    }
+
+    @Test
+    @Req("PRD-01-5.1")
+    void shouldAcceptValidConsignmentId() {
+        assertTrue(IdFormatter.isValid(IdKind.CONSIGNMENT, "CNS-2026-000001"));
+    }
+
+    @Test
+    @Req("PRD-01-5.1")
+    void shouldRejectInvalidConsignmentId() {
+        assertFalse(IdFormatter.isValid(IdKind.CONSIGNMENT, "CNS-26-000001"));
+    }
+
+    @Test
+    @Req("PRD-01-5.1")
+    void shouldAcceptValidExportCertificateId() {
+        assertTrue(IdFormatter.isValid(IdKind.EXPORT_CERT, "SO-KE-2026-000001"));
+    }
+
+    @Test
+    @Req("PRD-01-5.1")
+    void shouldRejectInvalidExportCertificateId() {
+        assertFalse(IdFormatter.isValid(IdKind.EXPORT_CERT, "SO-ke-2026-000001"));
+    }
+    @Test
+    @Req("FR-UR-19")
+    void shouldAcceptValidAnimalId() {
+        assertTrue(IdFormatter.isValid(
+                IdKind.ANIMAL, "706123456789012"));
+    }
+    @Test
+    @Req("FR-UR-19")
+    void shouldRejectInvalidAnimalId() {
+        assertFalse(IdFormatter.isValid(
+                IdKind.ANIMAL, "705123456789012"));
+    }
+    @Test
+    @Req("FR-UR-17")
+    void shouldAcceptValidTemporaryId() {
+        assertTrue(IdFormatter.isValid(
+                IdKind.TMP, "TMP-DEV01-000001"));
+    }
+    @Test
+    @Req("FR-UR-17")
+    void shouldRejectInvalidTemporaryId() {
+        assertFalse(IdFormatter.isValid(
+                IdKind.TMP, "TMP-DEV01-001"));
+    }
+
 }

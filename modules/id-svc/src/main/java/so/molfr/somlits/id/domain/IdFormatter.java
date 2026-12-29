@@ -64,19 +64,33 @@ public class IdFormatter {
 
         return switch (kind) {
 
-            case OWNER -> {
-                if (!value.matches("SO-\\d{2}-\\d{7}-\\d")) {
+            case OWNER, KEEPER -> {
+
+                String prefix = kind == IdKind.OWNER ? "SO" : "KP";
+                if (!value.matches(prefix + "-\\d{2}-\\d{7}-\\d")) {
                     yield false;
                 }
 
                 String[] parts = value.split("-");
-
                 String digits = parts[1] + parts[2] + parts[3];
-
                 yield CheckDigit.isValid(digits);
             }
-
-            default -> false;
+            case PIN -> value.matches("\\d{10}")
+                    && CheckDigit.isValid(value);
+            case BUSINESS -> value.matches("SOB-\\d{9}");
+            case LICENCE -> value.matches("TRD-\\d{2}-\\d{5}");
+            case TABLET -> value.matches("TAB-\\d{4}");
+            case IMPORT_AUTHORITY -> value.matches("IA-\\d{4}-[A-Z]{2}");
+            case HELPDESK -> value.matches("HDA-\\d{4}");
+            case SOC -> value.matches("SOCA-\\d{4}");
+            case HERD -> value.matches("HRD-\\d{2}-\\d{6}");
+            case PERMIT -> value.matches("MP-\\d{2}-\\d{4}-\\d{6}");
+            case TRANSFER -> value.matches("TR-\\d{2}-\\d{6}");
+            case CONSIGNMENT -> value.matches("CNS-\\d{4}-\\d{6}");
+            case EXPORT_CERT -> value.matches("SO-[A-Z]{2}-\\d{4}-\\d{6}");
+            case ANIMAL -> value.matches("706\\d{12}");
+            case TMP -> value.matches("TMP-[A-Za-z0-9]+-\\d{6}");
         };
+
     }
 }
