@@ -102,6 +102,9 @@ class IdApiTest {
             "   | {\"kind\":\"TABLET\"} | MISSING_KEY",
             "key| {\"kind\":\"OTHER\"}  | UNKNOWN_KIND",
             "key| {\"kind\":\"ANIMAL\"} | NOT_ISSUABLE",
+            "key| {\"kind\":\"TABLET\",\"region\":\"7\"} | BAD_SCOPE",
+            "key| {\"kind\":\"OWNER\",\"region\":\"07\",\"country\":\"in\"} | BAD_SCOPE",
+            "key| {\"kind\":\"OWNER\",\"region\":\"07\",\"district\":\"3\"} | BAD_SCOPE",
             "key| {\"kind\":\"OWNER\",\"region\":\"7\"} | BAD_SCOPE"
     })
     void shouldReportBadRequest(String key, String body, String code) throws Exception {
