@@ -1,20 +1,25 @@
 package so.molfr.somlits.id.application;
 
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
+import org.slf4j.MDC;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+import org.springframework.transaction.support.TransactionSynchronization;
+import org.springframework.transaction.support.TransactionSynchronizationManager;
 import so.molfr.somlits.id.domain.*;
 
-import org.springframework.beans.factory.annotation.Autowired;
 import java.time.Clock;
 import java.time.Year;
-
-import java.util.Optional;
-
-import org.springframework.transaction.annotation.Transactional;
-
 import java.time.ZoneId;
+import java.util.Optional;
+import java.util.UUID;
 
 @Service
 public class IssueId {
+
+    private static final Logger LOG = LoggerFactory.getLogger(IssueId.class);
 
     private final IdStore store;
 
@@ -88,6 +93,7 @@ public class IssueId {
         );
         boolean saved = store.saveIssued(issuedId);
         if (saved) {
+            logAfterCommit(issuedId);
             return new IssueIdResponse(
                     kind,
                     value,
@@ -102,6 +108,35 @@ public class IssueId {
 
         return existingResponse(previous, kind, counterScope, scope);
 
+    }
+
+    private static void logAfterCommit(IssuedId id) {
+        String contextId = MDC.get("correlationId");
+        String correlationId = contextId == null || contextId.isBlank()
+                ? UUID.randomUUID().toString() : contextId;
+
+        if (!TransactionSynchronizationManager.isSynchronizationActive()) {
+            logIssued(id, correlationId);
+            return;
+        }
+
+        TransactionSynchronizationManager.registerSynchronization(new TransactionSynchronization() {
+            @Override
+            public void afterCommit() {
+                logIssued(id, correlationId);
+            }
+        });
+    }
+
+    private static void logIssued(IssuedId id, String correlationId) {
+        LOG.info("Issued kind={} scope={} number={} correlationId={}",
+                id.kind(), id.scope(), id.value(), correlationId);
+
+        long capacity = id.kind().maxSequence();
+        if (id.sequence() > capacity * 9 / 10) {
+            LOG.warn("Counter above 90% kind={} scope={} sequence={} capacity={} correlationId={}",
+                    id.kind(), id.scope(), id.sequence(), capacity, correlationId);
+        }
     }
 
     private IssueIdResponse existingResponse(
